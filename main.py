@@ -4,7 +4,7 @@ Idea, in one paragraph: over a 72-hour window the expensive mistakes are
 (1) being fully invested in the highest-beta names through a drawdown and
 (2) churning, because every round trip pays the fee, the modelled slippage
 and the constant-product impact of the pool.  So this bot starts only about
-64% invested, tilted toward the deeper pools (SOL, WETH, JITOSOL), waits
+40% invested, tilted toward the deeper pools (SOL, WETH, JITOSOL), waits
 twelve bars to learn anything, and then every eight bars re-scores the whole
 universe and rotates toward the few names that clear a quality bar.  The
 score rewards the 12h/24h trend and price-above-EMA, fades the most recent
@@ -32,22 +32,29 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor"))
 import makefun_bars
 
-# Blind opening weights (fraction of equity).  Sum is 0.6392: the other ~36%
+# Blind opening weights (fraction of equity).  Sum is 0.40: the other ~60%
 # stays in cash until the first scored rebalance says where it belongs.
+# The opening is deliberately light -- it is bought with no signal at all,
+# and the first scored rebalance is twelve bars away, so a heavy blind
+# book just rides whatever the tape does in the meantime.  Cash kept back
+# here is what the breadth-scaled rebalance later deploys into names that
+# have actually cleared the quality bar.
 OPENING = {
-    "SOL": 0.1224,
-    "WETH": 0.1224,
-    "JITOSOL": 0.1088,
-    "RAY": 0.0816,
-    "WIF": 0.0680,
-    "POPCAT": 0.0680,
-    "FARTCOIN": 0.0680,
+    "SOL": 0.080,
+    "WETH": 0.080,
+    "JITOSOL": 0.070,
+    "RAY": 0.050,
+    "WIF": 0.040,
+    "POPCAT": 0.040,
+    "FARTCOIN": 0.040,
 }
 
 WARM_BARS = 12          # bars of history before the first scored rebalance
 REBALANCE_EVERY = 8     # bars between scored rebalances
 TOP_K = 4               # most names held after a rebalance
-MIN_SCORE = 0.008       # a name must clear this to be bought at a rebalance
+MIN_SCORE = 0.02        # a name must clear this to be bought at a rebalance;
+                        # 0.008 let merely-less-bad names in during a falling
+                        # tape, and every such round trip pays fee + impact
 EXPO_MIN = 0.40         # target exposure when breadth is zero
 EXPO_MAX = 0.94         # target exposure when every name scores positive
 WEIGHT_CAP = 0.23       # per-name cap, under the harness 25% cap
